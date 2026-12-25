@@ -1,0 +1,64 @@
+/* ——— Réacteur ——— */
+.reactor {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dock-height) + 14px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.reactor-bar {
+  display: flex;
+  gap: 2px;
+}
+.reactor-bar i {
+  width: 6px;
+  height: 16px;
+  transform: skewX(-16deg);
+  background: rgb(236 231 220 / 0.17);
+  transition: background-color 0.12s;
+}
+.reactor-bar i.tier {
+  margin-left: 6px;
+}
+.reactor-bar i.lit {
+  background: color-mix(in oklab, var(--accent), var(--hot) calc(var(--i) * 100%));
+}
+.reactor strong {
+  min-width: 46px;
+  font-size: 25px;
+  font-weight: 700;
+  font-stretch: 90%;
+  animation: punch 0.28s;
+}
+.reactor.hot strong {
+  color: var(--hot);
+}
+.reactor.hot .lit {
+  background: var(--hot);
+  animation: flicker 0.35s infinite alternate;
+  animation-delay: calc(var(--i) * -0.7s);
+}
+@keyframes punch {
+  from {
+    transform: scale(1.6);
+  }
+}
+@keyframes flicker {
+  to {
+    background: #ffd9a8;
+  }
+}
+.play::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 90px rgb(255 122 40 / 0.35);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.overcharged .play::before {
+  opacity: 1;
+}

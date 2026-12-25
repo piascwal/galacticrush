@@ -1,43 +1,41 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import MapIcon from '@lucide/svelte/icons/orbit';
+  import Settings from '@lucide/svelte/icons/settings-2';
+  import { PLANET_DEFS } from '../data/planets';
+  import { direct } from '../direct';
+  import { fmt } from '../format';
   import { game } from '../state/gameState.svelte';
-  import { fmt, fmtCur } from '../format';
-  import { clickBoostRateFor } from '../systems/clickBoost';
-  import InfoOverlay from './InfoOverlay.svelte';
+  import { session } from '../state/session.svelte';
+  import ResourceSymbol from './ResourceSymbol.svelte';
 
-  let showInfo = $state(false);
-  let tick = $state(0);
-
-  onMount(() => {
-    const iv = setInterval(() => {
-      tick++;
-    }, 100);
-    return () => clearInterval(iv);
-  });
+  let { element = $bindable() }: { element: HTMLElement | undefined } = $props();
 
   const def = $derived(game.activePlanetDef);
-  const ps = $derived(game.activePlanetState);
-  const effectiveRate = $derived.by(() => {
-    void tick; // dépendance explicite pour la ré-évaluation périodique
-    return game.planetPassiveRate(def.id) + clickBoostRateFor(def.id);
-  });
-  const boosted = $derived.by(() => {
-    void tick;
-    return clickBoostRateFor(def.id) > 0;
-  });
+  const autonomy = $derived(game.autonomyPct(def.id));
+  const passive = $derived(game.passiveRate(def.id));
+  const missionReady = $derived(PLANET_DEFS.some((d) => game.canUnlock(d)));
 </script>
 
-<div id="hud">
-  <div class="planet-name-row">
-    <div class="planet-name">{def.name}<small>Astre actif</small></div>
-    <button id="info-btn" title="En savoir plus sur cet astre" onclick={() => (showInfo = true)}>ⓘ</button>
-  </div>
-  <div id="energy-readout">
-    <div class="val">{fmtCur(ps.energy, def.id)}</div>
-    <div class="rate" class:boosted>+{fmt(effectiveRate)} {def.currency}/s</div>
-  </div>
-</div>
+<header class="hud" bind:this={element}>
+  <button class="world" onclick={() => (session.modal = 'world')}>
+    <span class="world-name">{def.name}<ChevronRight size={18} /></span>
+    <span class="autonomy" title="Autonomie">
+      <span class="autonomy-track"><span style:width="{autonomy}%"></span></span>
+      <span class="autonomy-value">{autonomy} %</span>
+    </span>
+  </button>
 
-{#if showInfo}
-  <InfoOverlay {def} onclose={() => (showInfo = false)} />
-{/if}
+  <div class="stock">
+    <output class="stock-value">{fmt(game.activePlanetState.stock)}</output>
+    <span class="stock-rate" class:boosted={game.manualRate > 0}>
+      <ResourceSymbol id={def.id} />+{fmt(passive + game.manualRate)}/s
+    </span>
+  </div>
+
+  <nav class="hud-tools">
+    <button class="icon-btn" class:alert={missionReady} aria-label="Carte du système" onclick={() => direct().openMap()}><MapIcon /></button
+    >
+    <button class="icon-btn" aria-label="Réglages" onclick={() => (session.modal = 'settings')}><Settings /></button>
+  </nav>
+</header>

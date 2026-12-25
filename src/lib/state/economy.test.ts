@@ -1,155 +1,121 @@
 import { describe, expect, it } from 'vitest';
 import * as economy from './economy';
 import type { EconomyState } from './economy';
-import type { BuildingDef, PlanetDef, PlanetState } from '../data/types';
-import { PLANET_DEFS, planetDefById } from '../data/planets';
+import type { BuildingDef, CosmicBonusDef, PlanetId } from '../data/types';
+import { PLANET_DEFS } from '../data/planets';
+import { RD_DEFS } from '../data/research';
+import { createInitialPlanets } from './save';
 
-const BUILDING: BuildingDef = { key: 'drill', name: 'Drill', icon: '⛏️', desc: '', baseCost: 10, baseProd: 2 };
-const CAPSTONE: BuildingDef = { key: 'village', name: 'Village', icon: '🏘️', desc: '', baseCost: 1000, baseProd: 100 };
-
-const PLANET: PlanetDef = {
-  id: 'moon',
-  name: 'Test Moon',
-  currency: 'TM',
-  clickMult: 2,
-  unlockCost: 0,
-  unlockFrom: null,
-  habitability: '',
-  gradient: '',
-  glow: '',
-  signature: 'massdriver',
-  buildings: [BUILDING, CAPSTONE],
-};
+const MOON = PLANET_DEFS[0]!;
+const MARS = PLANET_DEFS[1]!;
+const DRILL: BuildingDef = { key: 'regolith', name: 'Foreuse', desc: '', baseCost: 10, baseProd: 2, goal: 10, placement: 'ground' };
+const STORM: CosmicBonusDef = { key: 'solarStorm', name: '', desc: '', passiveMult: 7 };
+const OVERHEAT: CosmicBonusDef = { key: 'quantumOverheat', name: '', desc: '', clickMult: 3 };
 
 function makeState(overrides: Partial<EconomyState> = {}): EconomyState {
-  const planetState: PlanetState = { energy: 0, unlocked: true, buildings: { drill: 0, village: 0 } };
-  return {
-    rd: {},
-    planets: { moon: planetState } as EconomyState['planets'],
-    activeBonus: null,
-    ...overrides,
-  };
+  return { rd: {}, planets: createInitialPlanets(), activeBonus: null, ...overrides };
 }
 
-describe('buildingCost', () => {
-  it('grows exponentially at 1.17^owned', () => {
+function completePlanet(state: EconomyState, id: PlanetId): void {
+  const def = PLANET_DEFS.find((d) => d.id === id)!;
+  for (const b of def.buildings) state.planets[id].buildings[b.key] = b.goal;
+}
+
+describe('coûts', () => {
+  it('croissent géométriquement et profitent des nanorobots', () => {
+    expect(economy.buildingCost(makeState(), DRILL, 0)).toBeCloseTo(10);
+    expect(economy.buildingCost(makeState(), DRILL, 5)).toBeCloseTo(10 * economy.COST_GROWTH ** 5);
+    expect(economy.buildingCost(makeState({ rd: { nanorobots: true } }), DRILL, 0)).toBeCloseTo(8.5);
+  });
+
+  it('un achat groupé coûte autant que les achats un par un', () => {
     const state = makeState();
-    expect(economy.buildingCost(state, BUILDING, 0)).toBeCloseTo(10);
-    expect(economy.buildingCost(state, BUILDING, 1)).toBeCloseTo(11.7);
-    expect(economy.buildingCost(state, BUILDING, 5)).toBeCloseTo(10 * Math.pow(1.17, 5));
+    const oneByOne = [3, 4, 5, 6].reduce((sum, owned) => sum + economy.buildingCost(state, DRILL, owned), 0);
+    expect(economy.bulkCost(state, DRILL, 3, 4)).toBeCloseTo(oneByOne);
   });
 
-  it('applies the -15% nanorobots discount', () => {
-    const state = makeState({ rd: { nanorobots: true } });
-    expect(economy.buildingCost(state, BUILDING, 0)).toBeCloseTo(10 * 0.85);
-  });
-});
-
-describe('buildingProduction', () => {
-  it('scales linearly with owned count', () => {
+  it('maxAffordable donne le plus grand lot payable', () => {
     const state = makeState();
-    expect(economy.buildingProduction(state, BUILDING, 3, 'moon')).toBeCloseTo(6);
-  });
-
-  it('applies the fusion +50% global multiplier', () => {
-    const state = makeState({ rd: { fusion: true } });
-    expect(economy.buildingProduction(state, BUILDING, 1, 'moon')).toBeCloseTo(3);
-  });
-
-  it('applies the local passive-research ×2 multiplier only for its own planet', () => {
-    const state = makeState({ rd: { moonDrill: true } });
-    expect(economy.buildingProduction(state, BUILDING, 1, 'moon')).toBeCloseTo(4);
-    expect(economy.buildingProduction(state, BUILDING, 1, 'mars')).toBeCloseTo(2);
-  });
-
-  it('applies an active passive-multiplier bonus (e.g. Tempête Solaire ×10)', () => {
-    const state = makeState({ activeBonus: { def: { key: 'solarStorm', name: '', icon: '', desc: '', passiveMult: 10 }, endsAt: 0 } });
-    expect(economy.buildingProduction(state, BUILDING, 1, 'moon')).toBeCloseTo(20);
-  });
-
-  it('stacks fusion, local research and the active bonus multiplicatively', () => {
-    const state = makeState({
-      rd: { fusion: true, moonDrill: true },
-      activeBonus: { def: { key: 'solarStorm', name: '', icon: '', desc: '', passiveMult: 10 }, endsAt: 0 },
-    });
-    // 2 * 1 owned * 1.5 (fusion) * 2 (local) * 10 (bonus) = 60
-    expect(economy.buildingProduction(state, BUILDING, 1, 'moon')).toBeCloseTo(60);
-  });
-});
-
-describe('planetPassiveRate', () => {
-  it('sums production across all buildings on the planet', () => {
-    const state = makeState();
-    state.planets.moon!.buildings = { drill: 2, village: 1 };
-    expect(economy.planetPassiveRate(state, PLANET)).toBeCloseTo(2 * 2 + 100 * 1);
-  });
-});
-
-describe('planetAutonomyPct', () => {
-  it('is 0% with no buildings and 100% once every type is owned at least once', () => {
-    const state = makeState();
-    expect(economy.planetAutonomyPct(state, PLANET)).toBe(0);
-    state.planets.moon!.buildings = { drill: 1, village: 0 };
-    expect(economy.planetAutonomyPct(state, PLANET)).toBe(50);
-    state.planets.moon!.buildings = { drill: 5, village: 1 };
-    expect(economy.planetAutonomyPct(state, PLANET)).toBe(100);
-  });
-});
-
-describe('clickValue', () => {
-  it('starts at 1 × the planet click multiplier', () => {
-    const state = makeState();
-    expect(economy.clickValue(state, PLANET)).toBe(2);
-  });
-
-  it('stacks condensateurs (×2), exo (×2) and quantum (×3) multiplicatively', () => {
-    const state = makeState({ rd: { condensateurs: true, exo: true, quantum: true } });
-    expect(economy.clickValue(state, PLANET)).toBeCloseTo(2 * 2 * 2 * 3);
-  });
-
-  it('adds 25% of the planet passive rate with neural sync, computed before the flat multipliers', () => {
-    const state = makeState({ rd: { neural: true } });
-    state.planets.moon!.buildings = { drill: 10, village: 0 }; // passive rate = 20
-    expect(economy.clickValue(state, PLANET)).toBeCloseTo(2 + 20 * 0.25);
-  });
-
-  it('applies the local click-research ×2 multiplier only on its own planet', () => {
-    const withRd = makeState({ rd: { moonClick: true } });
-    expect(economy.clickValue(withRd, PLANET)).toBe(4);
-    const mars = { ...PLANET, id: 'mars' as const };
-    const withoutMatch = makeState({ rd: { moonClick: true } });
-    expect(economy.clickValue(withoutMatch, mars)).toBe(2);
-  });
-
-  it('applies an active click-multiplier bonus (e.g. Surchauffe Quantique ×5)', () => {
-    const state = makeState({ activeBonus: { def: { key: 'quantumOverheat', name: '', icon: '', desc: '', clickMult: 5 }, endsAt: 0 } });
-    expect(economy.clickValue(state, PLANET)).toBe(10);
-  });
-});
-
-describe('unlockCostFor', () => {
-  it('halves the unlock cost with the distorsion engine', () => {
-    const def: PlanetDef = { ...PLANET, unlockCost: 1000 };
-    expect(economy.unlockCostFor(makeState(), def)).toBe(1000);
-    expect(economy.unlockCostFor(makeState({ rd: { distorsion: true } }), def)).toBe(500);
-  });
-});
-
-describe('rdPayerId', () => {
-  it('routes local research cost to its own planet and global research to the home planet', () => {
-    expect(economy.rdPayerId({ key: 'moonDrill', name: '', desc: '', cost: 0, scope: 'local', planetId: 'moon' }, 'moon')).toBe('moon');
-    expect(economy.rdPayerId({ key: 'fusion', name: '', desc: '', cost: 0, scope: 'global' }, 'moon')).toBe('moon');
-  });
-});
-
-describe('integration with real game data', () => {
-  it('every planet reaches exactly 100% autonomy once all of its buildings are owned', () => {
-    for (const def of PLANET_DEFS) {
-      const buildings: Record<string, number> = {};
-      for (const b of def.buildings) buildings[b.key] = 1;
-      const state = makeState();
-      state.planets[def.id] = { energy: 0, unlocked: true, buildings };
-      expect(economy.planetAutonomyPct(state, planetDefById(def.id))).toBe(100);
+    for (const stock of [10, 57, 250, 12_345]) {
+      const max = economy.maxAffordable(state, DRILL, 2, stock);
+      if (max > 0) expect(economy.bulkCost(state, DRILL, 2, max)).toBeLessThanOrEqual(stock * (1 + 1e-9));
+      expect(economy.bulkCost(state, DRILL, 2, max + 1)).toBeGreaterThan(stock);
     }
+    expect(economy.maxAffordable(state, DRILL, 0, 9)).toBe(0);
+    expect(economy.maxAffordable(state, DRILL, 0, 10)).toBe(1);
+  });
+});
+
+describe('production', () => {
+  it('double à chaque palier', () => {
+    expect(economy.milestoneMult(9)).toBe(1);
+    expect(economy.milestoneMult(10)).toBe(2);
+    expect(economy.milestoneMult(50)).toBe(8);
+    expect(economy.nextMilestone(10)).toBe(25);
+    expect(economy.nextMilestone(100)).toBeNull();
+    expect(economy.buildingProduction(makeState(), DRILL, 10, 'moon')).toBeCloseTo(40);
+  });
+
+  it('cumule fusion, recherche locale et tempête solaire', () => {
+    const state = makeState({ rd: { fusion: true, moonDrill: true }, activeBonus: { def: STORM, endsAt: 0 } });
+    expect(economy.buildingProduction(state, DRILL, 1, 'moon')).toBeCloseTo(2 * 1.5 * 2 * 7);
+    expect(economy.buildingProduction(state, DRILL, 1, 'mars')).toBeCloseTo(2 * 1.5 * 7);
+  });
+
+  it('un monde autonome renforce tout l’empire', () => {
+    const state = makeState();
+    state.planets.mars.buildings.greenhouse = 1;
+    const before = economy.planetPassiveRate(state, MARS);
+    completePlanet(state, 'moon');
+    expect(economy.empireMult(state)).toBeCloseTo(1 + economy.AUTONOMY_EMPIRE_BONUS);
+    expect(economy.planetPassiveRate(state, MARS)).toBeCloseTo(before * (1 + economy.AUTONOMY_EMPIRE_BONUS));
+  });
+});
+
+describe('autonomie', () => {
+  it('avance avec chaque exemplaire et atteint exactement 100 % aux objectifs, sur tous les mondes', () => {
+    for (const def of PLANET_DEFS) {
+      const state = makeState();
+      expect(economy.planetAutonomyPct(state, def)).toBe(0);
+      const first = def.buildings[0]!;
+      state.planets[def.id].buildings[first.key] = first.goal / 2;
+      expect(economy.planetAutonomyPct(state, def)).toBe(10);
+      state.planets[def.id].buildings[first.key] = first.goal * 9;
+      expect(economy.planetAutonomyPct(state, def)).toBe(20);
+      completePlanet(state, def.id);
+      expect(economy.planetAutonomyPct(state, def)).toBe(100);
+    }
+  });
+});
+
+describe('extraction manuelle', () => {
+  it('cumule les recherches, dont la recherche locale sur son seul monde', () => {
+    const rd = { condensateurs: true, exo: true, quantum: true, moonClick: true };
+    expect(economy.clickValue(makeState({ rd }), MOON)).toBeCloseTo(MOON.clickMult * 16);
+    expect(economy.clickValue(makeState({ rd }), MARS)).toBeCloseTo(MARS.clickMult * 8);
+  });
+
+  it('la synchronisation neurale ajoute une part de la production', () => {
+    const state = makeState({ rd: { neural: true } });
+    state.planets.moon.buildings.regolith = 5;
+    const rate = economy.planetPassiveRate(state, MOON);
+    expect(economy.clickValue(state, MOON)).toBeCloseTo(MOON.clickMult + rate * 0.04);
+  });
+
+  it('un filon vaut toujours plusieurs taps, surchauffe comprise', () => {
+    const state = makeState({ activeBonus: { def: OVERHEAT, endsAt: 0 } });
+    expect(economy.clickValue(state, MOON)).toBeCloseTo(MOON.clickMult * 3);
+    expect(economy.veinValue(state, MOON)).toBeGreaterThan(economy.clickValue(state, MOON) * 10);
+  });
+});
+
+describe('missions et recherches', () => {
+  it('le moteur à distorsion divise par deux le prix des missions', () => {
+    expect(economy.unlockCostFor(makeState(), MARS)).toBe(MARS.unlockCost);
+    expect(economy.unlockCostFor(makeState({ rd: { distorsion: true } }), MARS)).toBe(MARS.unlockCost / 2);
+  });
+
+  it('les recherches locales sont payées par leur monde, les globales par la Lune', () => {
+    for (const def of RD_DEFS) expect(economy.rdPayerId(def, 'moon')).toBe(def.scope === 'local' ? def.planetId : 'moon');
   });
 });

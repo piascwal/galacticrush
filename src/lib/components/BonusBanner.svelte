@@ -1,26 +1,16 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { game } from '../state/gameState.svelte';
+  import Sun from '@lucide/svelte/icons/sun';
+  import Radiation from '@lucide/svelte/icons/radiation';
   import { BONUS_DURATION_MS } from '../data/bonuses';
+  import { game } from '../state/gameState.svelte';
 
-  let remainingLabel = $state((BONUS_DURATION_MS / 1000).toFixed(1) + 's');
-
-  onMount(() => {
-    const iv = setInterval(() => {
-      const bonus = game.activeBonus;
-      if (!bonus) return;
-      const remaining = Math.max(0, bonus.endsAt - Date.now());
-      remainingLabel = (remaining / 1000).toFixed(1) + 's';
-    }, 150);
-    return () => clearInterval(iv);
-  });
+  const bonus = $derived(game.activeBonus);
 </script>
 
-<div id="bonus-banner" class:show={!!game.activeBonus}>
-  {#if game.activeBonus}
-    <span>{game.activeBonus.def.icon}</span>
-    <span class="bonus-name">{game.activeBonus.def.name}</span>
-    <span>{game.activeBonus.def.desc}</span>
-    <span class="bonus-timer">{remainingLabel}</span>
-  {/if}
-</div>
+{#if bonus}
+  <div class="bonus">
+    {#if bonus.def.key === 'solarStorm'}<Sun size={20} />{:else}<Radiation size={20} />{/if}
+    <span>{bonus.def.desc}</span>
+    {#key bonus.endsAt}<i style:animation-duration="{BONUS_DURATION_MS}ms"></i>{/key}
+  </div>
+{/if}

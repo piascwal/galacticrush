@@ -1,8 +1,10 @@
 # Roadmap technique — Galactic Harvest
 
-## 1. Constat
+> Mise à jour v2.0.0 : le jeu est passé en 3D (three.js). Voir le [README](./README.md) pour l'architecture actuelle.
 
-Le jeu est aujourd'hui un fichier unique `index.html` (~2200 lignes, HTML + CSS + JS
+## 1. Constat de départ
+
+Le jeu était un fichier unique `index.html` (~2200 lignes, HTML + CSS + JS
 inline, aucun outil de build, aucun typage, aucun test). C'est un excellent format
 pour prototyper vite, mais il devient risqué à faire évoluer : pas de garde-fou à la
 compilation, tout changement de la logique économique (production, coûts, sauvegarde)
@@ -20,7 +22,7 @@ une app mobile — sans jamais bloquer la publication de nouvelles fonctionnalit
 | Langage    | **TypeScript strict** (`strict: true`, `noUncheckedIndexedAccess`, `noImplicitOverride`) | le cœur du jeu est du calcul (coûts, taux, offline progress) — le typage évite la classe de bugs la plus fréquente dans ce genre d'idle game                             |
 | UI         | **Svelte 5** (runes)                                                                     | compile vers du DOM proche de ce qui existait déjà, transitions intégrées, bundle minuscule (important pour le futur wrapping Capacitor) — voir discussion du 2026-08-20 |
 | État       | store typé en classes `$state` (`gameState.svelte.ts`) + logique pure dans `economy.ts`  | permet de tester la logique indépendamment du DOM et de Svelte                                                                                                           |
-| Style      | un seul `app.css` global, fidèle à l'original                                            | pas besoin de Tailwind, le design system existant (`--accent`, `--energy`, etc.) est déjà cohérent ; CSS scopé par composant repoussé à plus tard                        |
+| Style      | CSS global, une feuille par zone (`src/styles/`)                                         | pas besoin de Tailwind, le design system existant (`--accent`, `--energy`, etc.) est déjà cohérent ; CSS scopé par composant repoussé à plus tard                        |
 | Tests      | **Vitest** (logique) — fait pour `economy.ts` ; Playwright (parcours clé) à ajouter      | la logique économique est la partie la plus fragile aux régressions                                                                                                      |
 | Qualité    | ESLint (`typescript-eslint` strict + `eslint-plugin-svelte`) + Prettier — fait           | bloque les erreurs avant le commit ; `npm run lint` / `npm run format`                                                                                                   |
 | CI         | GitHub Actions : lint + typecheck + test + build sur chaque push/PR — fait               | `ci.yml` (branches/PR) et `deploy.yml` (main, build + déploiement)                                                                                                       |
@@ -39,9 +41,8 @@ une app mobile — sans jamais bloquer la publication de nouvelles fonctionnalit
 - **Étape 4 — fait pour la logique économique** : `economy.test.ts` (Vitest, 17 tests)
   couvre les coûts, la production, l'autonomie, la valeur de clic et leurs
   interactions avec les bonus/recherches. Manque encore : tests e2e (Playwright) sur
-  les parcours clés (achat, déblocage planète, victoire), et il n'y a toujours pas de
-  sauvegarde persistante à tester (le jeu n'a pas de save/load — reset à chaque
-  rechargement, comme dans l'original).
+  les parcours clés (achat, déblocage planète, victoire). Depuis la v2 : sauvegarde
+  versionnée sur l'appareil, gains hors ligne et simulateur d'équilibrage, tous testés.
 - **Étape 5 — fait** : `deploy.yml` (push sur `main`) et `ci.yml` (PR/branches) font
   tous les deux typecheck + lint + test + build avant de publier ou de merger.
 - **Étape 6** : PWA complète via `vite-plugin-pwa` (service worker, cache offline,
@@ -56,12 +57,11 @@ Chaque étape est un PR indépendant qui laisse le jeu jouable à tout moment.
 
 **Recommandation : Capacitor (Ionic)**, pas une réécriture React Native.
 
-Le jeu est 100% DOM/CSS (pas de canvas ni de rendu graphique lourd), donc l'empaqueter
+L'interface est en DOM et la planète en WebGL, deux choses que la WebView gère : l'empaqueter
 avec Capacitor donne une app native quasi gratuite : même code, mêmes tests, accès aux
 API natives (haptics, notifications, achats in-app) quand le besoin arrivera.
-Une réécriture React Native/Expo ne se justifierait que si le jeu évolue vers des
-animations 60fps complexes ou des besoins store-only — à réévaluer plus tard, pas
-maintenant.
+Point à surveiller sur de vrais appareils : la fluidité 3D (le jeu baisse déjà sa qualité
+de rendu tout seul quand elle chute).
 
 Étapes concrètes (une fois l'étape 5 ci-dessus faite, pour builder depuis `dist/`) :
 
@@ -76,11 +76,7 @@ maintenant.
 
 ## 5. Robustesse — points à corriger tôt
 
-- La police Google Fonts est chargée via `@import` externe : ça casse le mode hors
-  ligne visé par la PWA. À self-hoster ou bundler via Vite.
-- Ajouter une validation du JSON de sauvegarde à l'import/chargement (un save corrompu
-  ou d'une version antérieure ne doit jamais faire planter le jeu).
-- CSP (`Content-Security-Policy`) une fois les assets externes supprimés/bundlés.
+- CSP (`Content-Security-Policy`) : plus aucun asset externe ne la bloque.
 
 ## 6. Priorisation suggérée
 

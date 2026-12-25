@@ -30,6 +30,15 @@ export const hasLocalStorage = (() => {
 
 export const leaderboardAvailable = hasCloudStorage || hasLocalStorage;
 
+export const MAX_ENTRIES = 50;
+
+/** Ce temps entre-t-il au classement (trié du plus rapide au plus lent) ? */
+export function qualifies(list: readonly LeaderboardEntry[] | null, timeMs: number): boolean {
+  if (!list) return false;
+  const last = list.at(-1);
+  return list.length < MAX_ENTRIES || !last || timeMs < last.timeMs;
+}
+
 function isLeaderboardEntry(value: unknown): value is LeaderboardEntry {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
