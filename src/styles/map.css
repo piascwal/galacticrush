@@ -1,0 +1,100 @@
+/* ——— Carte du système ——— */
+.map {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.map button {
+  pointer-events: auto;
+}
+.map-close {
+  position: absolute;
+  top: var(--safe-top);
+  right: var(--safe-side);
+}
+.map-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 17px;
+  font-weight: 600;
+  text-shadow: 0 1px 8px #000;
+  white-space: nowrap;
+}
+.map-label small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.map-label.locked {
+  color: var(--muted);
+}
+.map-label.selected {
+  color: var(--accent);
+}
+.mission {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 18px var(--safe-side) calc(var(--safe-bottom) + 8px);
+  display: grid;
+  gap: 14px;
+  background: linear-gradient(transparent, rgb(5 6 8 / 0.92) 26%);
+}
+.mission-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.mission h2 {
+  font-size: 34px;
+  font-weight: 700;
+  font-stretch: 115%;
+  line-height: 1.1;
+}
+.mission-head p {
+  color: var(--accent);
+}
+.mission dl {
+  justify-content: space-between;
+}
+.mission-launch {
+  background: var(--accent);
+  justify-content: space-between;
+}
+.mission-launch b,
+.mission-launch em {
+  position: relative;
+  font-style: normal;
+}
+.mission-launch em {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.mission-launch abbr {
+  color: inherit !important;
+}
+.mission-launch > span {
+  display: none;
+}
+.mission-launch[aria-disabled='true'] {
+  background: #1d2026;
+  color: var(--bone);
+}
+.mission-launch[aria-disabled='true'] > span {
+  display: block;
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.mission-blocked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  color: var(--muted);
+}

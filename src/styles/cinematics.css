@@ -1,0 +1,62 @@
+/* ——— Cinématiques ——— */
+.skip {
+  position: absolute;
+  right: var(--safe-side);
+  bottom: calc(var(--safe-bottom) + 8px);
+  min-height: 44px;
+  padding: 0 16px;
+  color: rgb(236 231 220 / 0.75);
+  text-shadow: 0 0 8px #000;
+}
+.arrival {
+  position: absolute;
+  inset: auto 0 calc(var(--safe-bottom) + 11vh);
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.8);
+}
+.arrival h2 {
+  font-size: clamp(56px, 17vw, 136px);
+  line-height: 1;
+  font-weight: 700;
+  font-stretch: 122%;
+  letter-spacing: -0.02em;
+}
+.arrival h2 span {
+  display: inline-block;
+  animation: letter 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) scaleX(1.5);
+    filter: blur(12px);
+  }
+}
+.arrival p {
+  margin-top: 4px;
+  font-size: 20px;
+  color: var(--accent);
+  animation: appear 0.8s 0.8s both;
+}
+.arrival dl,
+.mission dl,
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+}
+.arrival dl {
+  margin-top: 18px;
+  animation: appear 0.8s 1.1s both;
+}
+dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+dd {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -1,0 +1,74 @@
+/* ——— Bandeaux et aides ——— */
+.bonus {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dock-height) + 46px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: var(--hot);
+  color: var(--ink);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.bonus i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  animation: drain linear both;
+}
+@keyframes drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+.toast-slot {
+  position: absolute;
+  top: calc(var(--safe-top) + 146px);
+  left: 0;
+  right: var(--dock-width, 0px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.toast {
+  grid-area: 1 / 1;
+  display: grid;
+  text-align: center;
+  padding: 9px 18px;
+  max-width: 88vw;
+  background: var(--panel);
+  border-bottom: 2px solid var(--accent);
+}
+.toast span {
+  color: var(--accent);
+}
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dock-height) + 52px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 550;
+  white-space: nowrap;
+  text-shadow: 0 1px 10px #000;
+}
+.hint svg {
+  animation: nudge 1.3s infinite;
+}
+@keyframes nudge {
+  30% {
+    transform: translateY(5px) scale(0.86);
+  }
+}

@@ -1,18 +1,12 @@
 import type { CosmicBonusDef } from './types';
 
 export const COSMIC_BONUSES: readonly CosmicBonusDef[] = [
-  { key: 'solarStorm', name: 'Tempête Solaire', icon: '☀️', desc: 'Production passive ×10', passiveMult: 10 },
-  {
-    key: 'quantumOverheat',
-    name: 'Surchauffe Quantique',
-    icon: '⚡',
-    desc: 'Clics ×5 · jauge bloquée au max',
-    clickMult: 5,
-    forceHot: true,
-  },
+  { key: 'solarStorm', name: 'Tempête solaire', desc: 'Production ×7', passiveMult: 7 },
+  { key: 'quantumOverheat', name: 'Surchauffe quantique', desc: 'Extraction ×3', clickMult: 3, forceOvercharge: true },
 ];
 
-export const BONUS_DURATION_MS = 15000;
-export const COMET_MIN_DELAY_MS = 120000; // 2 min
-export const COMET_MAX_DELAY_MS = 180000; // 3 min
-export const COMET_HIT_TOLERANCE_PX = 26;
+export const BONUS_DURATION_MS = 20_000;
+export const COMET_MIN_DELAY_S = 90;
+export const COMET_MAX_DELAY_S = 150;
+/** Marge de tolérance autour de la comète : elle file vite, un tap proche doit compter. */
+export const COMET_HIT_RADIUS_PX = 56;

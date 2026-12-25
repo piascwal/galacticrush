@@ -1,0 +1,101 @@
+/* ——— En jeu ——— */
+.play {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.45s;
+}
+.play.away {
+  opacity: 0;
+}
+.play:not(.away) :is(button, .cards) {
+  pointer-events: auto;
+}
+.hud {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  padding: var(--safe-top) var(--safe-side) 0;
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+}
+.world {
+  justify-self: start;
+  text-align: left;
+  padding: 2px 0 6px;
+}
+.world-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 25px;
+  font-weight: 650;
+  font-stretch: 112%;
+  line-height: 1.1;
+}
+.world-name svg {
+  color: var(--accent);
+}
+.autonomy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+.autonomy-track,
+.milestone {
+  display: block;
+  height: 4px;
+  background: rgb(236 231 220 / 0.18);
+  overflow: hidden;
+}
+.autonomy-track {
+  width: 92px;
+}
+.autonomy-track > span,
+.milestone > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.4s;
+}
+.autonomy-value {
+  font-size: 14px;
+  font-weight: 600;
+}
+.hud-tools {
+  grid-area: 1 / 2;
+  display: flex;
+  gap: 8px;
+}
+.stock {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  margin-top: 6px;
+}
+.stock-value {
+  font-size: clamp(44px, 13vw, 58px);
+  line-height: 1;
+  font-weight: 600;
+  font-stretch: 90%;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.6);
+}
+.stock-rate {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s;
+}
+.stock-rate.boosted {
+  color: var(--accent);
+}
+.symbol {
+  font-weight: 700;
+  font-stretch: 85%;
+}

@@ -1,0 +1,75 @@
+/* ——— Boutons ——— */
+.primary,
+.ghost {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: var(--radius);
+  font-weight: 650;
+  font-size: 18px;
+  overflow: hidden;
+  transition:
+    transform 0.12s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.primary {
+  background: var(--accent);
+  color: var(--ink);
+}
+.ghost {
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  background: rgb(11 13 16 / 0.45);
+}
+.primary:active,
+.ghost:active,
+.buy:active,
+.icon-btn:active {
+  transform: scale(0.96);
+}
+.wide {
+  width: 100%;
+}
+.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+  background: rgb(11 13 16 / 0.5);
+  border: 1px solid var(--line);
+  transition: transform 0.12s;
+}
+.icon-btn svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.6;
+}
+.alert::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hot);
+  animation: pulse 1.4s infinite;
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgb(255 138 60 / 0.25);
+  }
+}
